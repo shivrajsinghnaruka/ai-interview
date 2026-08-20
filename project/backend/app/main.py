@@ -21,9 +21,10 @@ from services.resume_parser import extract_text_from_pdf
 from services.websocketstt import router as websocketstt_router
 
 from services.websockettts import router as tts_router
-
-
-
+from models.interview_data import interviewdata_  #######to store thr coversation od table
+from database import SessionLocal
+from datetime import datetime
+from routers.generate_summry_next_q import extract_name
 app = FastAPI()
 app.include_router(upload_resume)
 """ app.include_router(websocket_router) """
@@ -63,7 +64,7 @@ def interviewstart(req: StartInterviewRequest):
     session = SESSIONS.get(req.session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
-
+    session["interview_start"] = datetime.now()
     first_question = ask_next_question(session)
  
 
@@ -76,6 +77,8 @@ def interviewstart(req: StartInterviewRequest):
         "total_question": TOTAL_QUESTION,
         "finished": session["finish"],
        
+        
+       
     }
 
 
@@ -85,9 +88,34 @@ def answer_question(session_id: str, answer: str):
 
     if session["question_count"] >= TOTAL_QUESTION:
         session["finish"] = True
+        session["interview_end"] = datetime.now()
+        db = SessionLocal()
+        try:
+         interview_record = interviewdata_(
+          session_id =session_id,
+          candidate_name =session["candidate_name"],
+          conversation = session["History"],
+          interview_start = session["interview_start"],
+          interview_end = session["interview_end"] 
+          
+)
+         db.add(interview_record)
+         db.commit()
+         db.refresh(interview_record)
+        except Exception as e:
+
+   
+         db.rollback()
+
+         raise HTTPException(
+               status_code=500,
+               detail="Failed to store resume in database."
+           )
+        finally:
+           db.close()
 
         summary = generate_summary(session_id)
-
+        
         return {
             "done": True,
             "summary": summary,
@@ -104,6 +132,7 @@ def answer_question(session_id: str, answer: str):
     })
 
     session["question_count"] += 1
+    
     return {
         "question": next_question,
         "question_number": session["question_count"],
@@ -151,6 +180,3 @@ def submit_answer(req: QuestionResponse):
 @app.get("/interview/{session_id}/summary")
 def summary(session_id: str):
     return get_summary(session_id)
-
-
-

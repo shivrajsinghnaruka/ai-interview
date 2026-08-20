@@ -20,6 +20,7 @@ async def upload_resume(file: UploadFile = File(...)):
     file_bytes = await file.read()
     try:
         resume_text = extract_text_from_pdf(file_bytes)
+        candidate_name = extract_name(resume_text)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -27,6 +28,7 @@ async def upload_resume(file: UploadFile = File(...)):
     
     SESSIONS[session_id] = {
         "resume_text": resume_text,
+        "candidate_name": candidate_name,
         "History": [],
         "question_count": 0,
         "finish": False,
@@ -35,7 +37,7 @@ async def upload_resume(file: UploadFile = File(...)):
     try:
      resume_record =  resume_table(
             session_id =session_id,
-            candidate_name = extract_name(resume_text),
+            candidate_name = candidate_name,
             resume_text =resume_text
         )
      db.add(resume_record)
