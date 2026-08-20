@@ -21,10 +21,16 @@ from services.resume_parser import extract_text_from_pdf
 from services.websocketstt import router as websocketstt_router
 
 from services.websockettts import router as tts_router
+#----------------------------------------------------------------------------
 from models.interview_data import interviewdata_  #######to store thr coversation od table
 from database import SessionLocal
 from datetime import datetime
 from routers.generate_summry_next_q import extract_name
+#------------------------------------------------------------------------------------
+#for calculating score 
+from routers.scoring import scoring_interview
+from models.score import scoring_data
+#---------------------------------------
 app = FastAPI()
 app.include_router(upload_resume)
 """ app.include_router(websocket_router) """
@@ -85,10 +91,34 @@ def interviewstart(req: StartInterviewRequest):
 def answer_question(session_id: str, answer: str):
     session = get_session(session_id)
     session["History"].append({"role": "student", "content": answer})
-
+    clean_answer = answer.strip().lower().rstrip(".")
+    if clean_answer =="end session":
+       session["question_count"] =TOTAL_QUESTION
     if session["question_count"] >= TOTAL_QUESTION:
         session["finish"] = True
         session["interview_end"] = datetime.now()
+        #----------for scroing------#
+        score_data = scoring_interview(session["History"])
+        session["final_score"] = score_data["final_score"]
+        print("========== FINAL SCORE ==========")
+        print(session["final_score"])
+        print("=================================")
+        
+        #--------------suggestion----------------#
+        
+        if session["final_score"] >= 9:
+         suggestion = "Strongly Recommended"
+        elif session["final_score"] >= 7:
+         suggestion = "Recommended"
+        elif session["final_score"]>= 5:
+         suggestion = "Borderline"
+        else:
+         suggestion = "Not Recommended"
+         
+         
+         
+        #_____________________________________________#
+        #----------store the interviewdata------#
         db = SessionLocal()
         try:
          interview_record = interviewdata_(
@@ -112,8 +142,35 @@ def answer_question(session_id: str, answer: str):
                detail="Failed to store resume in database."
            )
         finally:
-           db.close()
+           db.close() 
+           
+        #_________________________-_______________________#   
+        #------------storing score_sheet------#
+        db = SessionLocal()
+        try:
+         scoring_record = scoring_data(
+            session_id = session_id,
+            candidate_name =session["candidate_name"],
+            score = session["final_score"],
+            chat_feedback = score_data,
+            suggestion = suggestion )
+         db.add(scoring_record)
+         db.commit()
+         db.refresh(scoring_record)
+        
 
+        except Exception as e:
+          db.rollback()
+
+          raise HTTPException(
+        status_code=500,
+        detail="Failed to store scoring data."
+    )
+
+        finally:
+         db.close()
+        
+      #---------------------------------------------------------#  
         summary = generate_summary(session_id)
         
         return {
