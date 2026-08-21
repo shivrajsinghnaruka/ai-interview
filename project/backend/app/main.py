@@ -31,6 +31,7 @@ from routers.generate_summry_next_q import extract_name
 from routers.scoring import scoring_interview
 from models.score import scoring_data
 #---------------------------------------
+from services.interview_link import router as interview_access_router
 app = FastAPI()
 app.include_router(upload_resume)
 """ app.include_router(websocket_router) """
@@ -38,6 +39,8 @@ app.include_router(interview_router)
 app.include_router(websocketstt_router)
 app.include_router(tts_router)
   # Include the Deepgram TTS router
+  
+app.include_router(interview_access_router)
 app.add_middleware(  # this is for connecting to ui
     CORSMiddleware,
     allow_credentials=True,

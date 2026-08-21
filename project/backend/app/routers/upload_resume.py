@@ -1,16 +1,19 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, UploadFile,Form
 from services.resume_parser import extract_text_from_pdf
 import uuid
 from routers.session_manager import SESSIONS
 from models.resume_table import resume_table
 from routers.generate_summry_next_q import extract_name
+from services.interview_link import create_interview_link,chack_interview_link
+from services.interview_link import validate_interview
 from database import SessionLocal
 
 router = APIRouter()
 
 @router.post("/upload_resume")
-async def upload_resume(file: UploadFile = File(...)):
+async def upload_resume( interview_id: str = Form(...),file: UploadFile = File(...)):
     print("1. Request received")
+    validate_interview(interview_id)
     filename = (file.filename or "").lower()
     is_pdf = file.content_type == "application/pdf" or filename.endswith(".pdf")
 

@@ -3,6 +3,8 @@ import { useState } from "react";
 const BACKEND_URL = "http://localhost:8000";
 
 export default function HandleUploadResume({
+    interviewId,
+    onResumeUploaded,
     setSessionId,
     setHistory,
     setSummary,
@@ -18,6 +20,7 @@ export default function HandleUploadResume({
 
     const [file, setFile] = useState(null);
 
+
     const handleUploadResume = async (event) => {
 
         event.preventDefault();
@@ -28,6 +31,7 @@ export default function HandleUploadResume({
         }
 
         const formData = new FormData();
+        formData.append("interview_id", interviewId);
 
         formData.append("file", file);
 
@@ -55,6 +59,9 @@ export default function HandleUploadResume({
 
             // Receive session ID from FastAPI
             setSessionId(data.session_id);
+            if (onResumeUploaded) {
+                onResumeUploaded();
+            }
             setShowInterview(true);
             // Reset interview data
             setHistory([]);
