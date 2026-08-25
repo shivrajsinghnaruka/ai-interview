@@ -734,3 +734,22 @@
   }
 
 }
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+.app-shell {
+  width: 100vw;
+  min-height: 100vh;
+}
+
+.chat-card {
+  width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
+}

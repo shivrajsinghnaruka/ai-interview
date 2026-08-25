@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import HandleUploadResume from "./resumeupload";
 import MainApp from "./mainapp";
 
 const BACKEND_URL = "http://localhost:8000";
@@ -13,7 +14,7 @@ function InterviewPage() {
     const [message, setMessage] = useState("");
     const [expiresAt, setExpiresAt] = useState(null);
     const [timeLeft, setTimeLeft] = useState(0);
-    const [resumeUploaded, setResumeUploaded] = useState(false);
+    // const [resumeUploaded, setResumeUploaded] = useState(false);
 
     // Check interview link
     useEffect(() => {
@@ -69,7 +70,7 @@ function InterviewPage() {
     // Timer
     useEffect(() => {
 
-        if (!expiresAt || !active || resumeUploaded) {
+        if (!expiresAt || !active) {
             return;
         }
 
@@ -99,7 +100,7 @@ function InterviewPage() {
 
         return () => clearInterval(timer);
 
-    }, [expiresAt, active, resumeUploaded]);
+    }, [expiresAt, active]);
 
 
     // Loading
@@ -122,7 +123,7 @@ function InterviewPage() {
 
 
     // Expired / invalid
-    if (!active && !resumeUploaded) {
+    if (!active) {
 
         return (
             <div className="app-shell">
@@ -130,7 +131,7 @@ function InterviewPage() {
                 <main className="chat-card">
 
                     <h1>
-                        ❌ Interview Link Expired
+                        "Oops! This link has expired" indicates that the URL you are trying to access is no longer valid, often due to time limits, restricted access, or server issues.
                     </h1>
 
                     <p>
@@ -150,25 +151,54 @@ function InterviewPage() {
 
     // Valid interview
     return (
-        <div>
+        <div className="app-shell">
 
-            {!resumeUploaded && (
-                <div className="resume-timer">
-                    <p>Resume Upload Time Remaining</p>
+            <main className="chat-card">
 
-                    <h1>
-                        {Math.floor(timeLeft / 1000 / 60)}:
-                        {Math.floor((timeLeft / 1000) % 60)
-                            .toString()
-                            .padStart(2, "0")}
-                    </h1>
+                <div className="chat-header">
+
+                    <div>
+
+                        <p className="eyebrow">
+                            Candidate Interview
+                        </p>
+
+                        <h2>
+                            Upload Your Resume
+                        </h2>
+
+                    </div>
+
+                    <div className="resume-timer">
+
+                        <p>
+                            Resume Upload Time Remaining
+                        </p>
+
+                        <h1>
+                            {Math.floor(timeLeft / 1000 / 60)}:
+                            {Math.floor((timeLeft / 1000) % 60)
+                                .toString()
+                                .padStart(2, "0")}
+                        </h1>
+
+                    </div>
+
                 </div>
-            )}
 
-            <MainApp
-                interviewId={interview_id}
-                onResumeUploaded={() => setResumeUploaded(true)}
-            />
+                <div className="interview-body">
+
+                    <div className="interview-left">
+
+                        <HandleUploadResume
+                            interviewId={interview_id}
+                        />
+
+                    </div>
+
+                </div>
+
+            </main>
 
         </div>
     );
